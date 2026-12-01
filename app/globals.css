@@ -1,8 +1,18 @@
 @import "tailwindcss";
 
+/* Dark mode is driven by a "dark" class on <html> (set by the theme toggle). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --background: #f6f5f1;
   --foreground: #1c1b19;
+  color-scheme: light;
+}
+
+.dark {
+  --background: #121211;
+  --foreground: #ecebe7;
+  color-scheme: dark;
 }
 
 @theme inline {
