@@ -1,69 +1,225 @@
-import Image from "next/image";
+"use client";
+
+import { useState } from "react";
+
+const TIP_PRESETS = [0, 15, 18, 20, 25];
+
+const money = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+});
+
+function toNumber(value: string): number {
+  const n = parseFloat(value);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
 
 export default function Home() {
+  const [bill, setBill] = useState("");
+  const [taxPercent, setTaxPercent] = useState("");
+  const [tipPercent, setTipPercent] = useState(18);
+  const [customTip, setCustomTip] = useState("");
+  const [people, setPeople] = useState(2);
+  const [roundUp, setRoundUp] = useState(false);
+
+  const subtotal = toNumber(bill);
+  const tax = subtotal * (toNumber(taxPercent) / 100);
+  const effectiveTip = customTip !== "" ? toNumber(customTip) : tipPercent;
+  const tip = subtotal * (effectiveTip / 100);
+  const total = subtotal + tax + tip;
+
+  const exactPerPerson = people > 0 ? total / people : 0;
+  const perPerson = roundUp ? Math.ceil(exactPerPerson) : exactPerPerson;
+  const collected = perPerson * people;
+  const extra = collected - total;
+
+  function reset() {
+    setBill("");
+    setTaxPercent("");
+    setTipPercent(18);
+    setCustomTip("");
+    setPeople(2);
+    setRoundUp(false);
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
+    <main className="flex flex-1 items-start justify-center px-4 py-10 sm:py-16">
+      <div className="w-full max-w-md">
+        <header className="mb-6">
+          <h1 className="text-3xl font-semibold tracking-tight">
+            Split the Bill
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="mt-1 text-sm text-stone-500">
+            Enter the bill, pick a tip, and see what everyone owes.
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+        </header>
+
+        <section className="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
+          <div className="space-y-5">
+            <label className="block">
+              <span className="text-sm font-medium text-stone-700">
+                Bill amount
+              </span>
+              <div className="mt-1.5 flex items-center rounded-lg border border-stone-300 bg-stone-50 px-3 focus-within:border-emerald-600 focus-within:ring-2 focus-within:ring-emerald-600/20">
+                <span className="text-stone-400">$</span>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="0.01"
+                  placeholder="0.00"
+                  value={bill}
+                  onChange={(e) => setBill(e.target.value)}
+                  className="w-full bg-transparent px-2 py-2.5 text-lg tabular-nums outline-none"
+                />
+              </div>
+            </label>
+
+            <label className="block">
+              <span className="text-sm font-medium text-stone-700">
+                Tax <span className="font-normal text-stone-400">(optional)</span>
+              </span>
+              <div className="mt-1.5 flex items-center rounded-lg border border-stone-300 bg-stone-50 px-3 focus-within:border-emerald-600 focus-within:ring-2 focus-within:ring-emerald-600/20">
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="0.1"
+                  placeholder="0"
+                  value={taxPercent}
+                  onChange={(e) => setTaxPercent(e.target.value)}
+                  className="w-full bg-transparent py-2.5 tabular-nums outline-none"
+                />
+                <span className="text-stone-400">%</span>
+              </div>
+            </label>
+
+            <fieldset>
+              <legend className="text-sm font-medium text-stone-700">Tip</legend>
+              <div className="mt-1.5 grid grid-cols-3 gap-2 sm:grid-cols-6">
+                {TIP_PRESETS.map((p) => {
+                  const active = customTip === "" && tipPercent === p;
+                  return (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => {
+                        setTipPercent(p);
+                        setCustomTip("");
+                      }}
+                      className={`rounded-lg border py-2 text-sm font-medium tabular-nums transition-colors ${
+                        active
+                          ? "border-emerald-600 bg-emerald-600 text-white"
+                          : "border-stone-300 bg-white text-stone-700 hover:border-stone-400"
+                      }`}
+                    >
+                      {p}%
+                    </button>
+                  );
+                })}
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  placeholder="Custom"
+                  aria-label="Custom tip percent"
+                  value={customTip}
+                  onChange={(e) => setCustomTip(e.target.value)}
+                  className={`rounded-lg border px-2 py-2 text-center text-sm tabular-nums outline-none placeholder:text-stone-400 ${
+                    customTip !== ""
+                      ? "border-emerald-600 ring-2 ring-emerald-600/20"
+                      : "border-stone-300"
+                  }`}
+                />
+              </div>
+            </fieldset>
+
+            <div>
+              <span className="text-sm font-medium text-stone-700">
+                Number of people
+              </span>
+              <div className="mt-1.5 flex items-center gap-3">
+                <button
+                  type="button"
+                  aria-label="Remove a person"
+                  onClick={() => setPeople((n) => Math.max(1, n - 1))}
+                  disabled={people <= 1}
+                  className="h-10 w-10 rounded-lg border border-stone-300 text-lg text-stone-700 hover:border-stone-400 disabled:opacity-40"
+                >
+                  −
+                </button>
+                <span className="w-10 text-center text-xl font-semibold tabular-nums">
+                  {people}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Add a person"
+                  onClick={() => setPeople((n) => Math.min(99, n + 1))}
+                  className="h-10 w-10 rounded-lg border border-stone-300 text-lg text-stone-700 hover:border-stone-400"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+
+            <label className="flex cursor-pointer items-center gap-2 text-sm text-stone-700">
+              <input
+                type="checkbox"
+                checked={roundUp}
+                onChange={(e) => setRoundUp(e.target.checked)}
+                className="h-4 w-4 accent-emerald-600"
+              />
+              Round each share up to the nearest dollar
+            </label>
+          </div>
+        </section>
+
+        <section className="mt-4 rounded-2xl bg-emerald-700 p-6 text-white shadow-sm">
+          <p className="text-sm text-emerald-100">Each person pays</p>
+          <p className="mt-1 text-5xl font-semibold tabular-nums tracking-tight">
+            {money.format(perPerson)}
+          </p>
+
+          <dl className="mt-5 space-y-1.5 border-t border-emerald-600 pt-4 text-sm">
+            <Row label="Subtotal" value={money.format(subtotal)} />
+            <Row label={`Tax (${toNumber(taxPercent)}%)`} value={money.format(tax)} />
+            <Row label={`Tip (${effectiveTip}%)`} value={money.format(tip)} />
+            <Row label="Total" value={money.format(total)} strong />
+            {roundUp && extra > 0.004 && (
+              <Row label="Extra from rounding" value={money.format(extra)} />
+            )}
+          </dl>
+        </section>
+
+        <button
+          type="button"
+          onClick={reset}
+          className="mt-4 w-full rounded-lg py-2 text-sm text-stone-500 hover:text-stone-800"
+        >
+          Reset
+        </button>
+      </div>
+    </main>
+  );
+}
+
+function Row({
+  label,
+  value,
+  strong = false,
+}: {
+  label: string;
+  value: string;
+  strong?: boolean;
+}) {
+  return (
+    <div
+      className={`flex justify-between tabular-nums ${
+        strong ? "pt-1 font-semibold text-white" : "text-emerald-50"
+      }`}
+    >
+      <dt>{label}</dt>
+      <dd>{value}</dd>
     </div>
   );
 }
